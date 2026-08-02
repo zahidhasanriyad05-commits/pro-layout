@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Layout Code Generator - Row/Column &amp; Flex Topbar</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+    body{background:#f4f6f9;font-family:'Segoe UI',sans-serif;}
+    .app-header{background:linear-gradient(135deg,#1f2937,#111827);color:#fff;padding:1.5rem 0;}
+    .nav-pills .nav-link{font-weight:600;color:#111827;}
+    .nav-pills .nav-link.active{background:#0d6efd;}
+    .panel{background:#fff;border-radius:14px;padding:1.5rem;box-shadow:0 4px 18px rgba(0,0,0,.06);}
+    .row-block{border:1px dashed #adb5bd;border-radius:10px;padding:1rem;margin-bottom:1rem;background:#fbfcfe;}
+    .row-block.complex-block{border-color:#ffc107;background:#fffdf6;}
+    .col-input textarea{font-family:monospace;font-size:.8rem;}
+    .code-output{background:#0d1117;color:#c9d1d9;border-radius:10px;padding:1rem;font-family:monospace;font-size:.82rem;white-space:pre-wrap;word-break:break-all;max-height:400px;overflow:auto;}
+    .preview-frame{border:1px solid #dee2e6;border-radius:10px;width:100%;min-height:280px;background:#fff;}
+    .small-label{font-size:.78rem;color:#6c757d;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+    .badge-count{background:#0d6efd;}
+    .btn-copy{white-space:nowrap;}
+    .remove-row-btn{cursor:pointer;}
+    .row-controls .form-select, .row-controls select{min-width:70px;}
+    .content-type-select{font-size:.8rem;}
+    .img-toolbar{background:#eef2f7;border:1px dashed #c3cad3;border-radius:8px;padding:.35rem;}
+    .img-toolbar input[type="text"]{font-size:.78rem;}
+    .img-toolbar .btn{font-size:.78rem;}
+    .img-thumb-preview{max-height:46px;border-radius:6px;border:1px solid #dee2e6;display:none;}
+</style>
+</head>
+<body>
+
+<div class="app-header text-center">
+    <h2 class="fw-bold mb-1"><i class="bi bi-grid-3x3-gap-fill"></i> Layout Code Generator</h2>
+    <p class="mb-0 text-white-50">Auto-generate Row-Column (1–12) layouts, card styles, image insertion, complex layouts, and Flex Topbar code</p>
+</div>
+
+<div class="container py-4">
+
+    <ul class="nav nav-pills justify-content-center mb-4 gap-2" id="mainTabs">
+        <li class="nav-item">
+            <button class="nav-link active" data-tab="rowcol">Row / Column Generator</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-tab="flex">Flex Topbar Generator</button>
+        </li>
+    </ul>
+
+    <!-- ========== ROW / COLUMN GENERATOR ========== -->
+    <div id="tab-rowcol">
+        <div class="panel mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-layout-three-columns"></i> Create Rows</h5>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-primary" id="addRowBtn"><i class="bi bi-plus-lg"></i> Add New Row</button>
+                    <button class="btn btn-warning" id="addComplexRowBtn"><i class="bi bi-layout-split"></i> Complex Layout (Image+Heading / 2x2)</button>
+                </div>
+            </div>
+            <div id="rowsContainer"></div>
+        </div>
+
+        <div class="text-center mb-4">
+            <button class="btn btn-success btn-lg px-5" id="generateRowColBtn">
+                <i class="bi bi-code-slash"></i> Generate Code
+            </button>
+        </div>
+
+        <div class="row g-3" id="rowColResultWrap" style="display:none;">
+            <div class="col-lg-6">
+                <div class="panel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small-label">Generated Code</span>
+                        <button class="btn btn-sm btn-outline-light bg-dark btn-copy" onclick="copyCode('rowColOutput')"><i class="bi bi-clipboard"></i> Copy</button>
+                    </div>
+                    <div class="code-output" id="rowColOutput"></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="panel">
+                    <span class="small-label d-block mb-2">Live Preview</span>
+                    <iframe class="preview-frame" id="rowColPreview"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== FLEX TOPBAR GENERATOR ========== -->
+    <div id="tab-flex" style="display:none;">
+        <div class="panel mb-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-layout-sidebar-inset"></i> How many sections?</h5>
+            <div class="d-flex gap-2 flex-wrap mb-3" id="flexSplitButtons">
+                <button class="btn btn-outline-primary flex-split-btn" data-n="1">1 Section</button>
+                <button class="btn flex-split-btn btn-primary text-white" data-n="2">2 Sections</button>
+                <button class="btn btn-outline-primary flex-split-btn" data-n="3">3 Sections</button>
+                <button class="btn btn-outline-primary flex-split-btn" data-n="4">4 Sections</button>
+                <button class="btn btn-outline-primary flex-split-btn" data-n="5">5 Sections</button>
+                <button class="btn btn-outline-primary flex-split-btn" data-n="6">6 Sections</button>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3 p-2 border rounded bg-light">
+                <label class="small-label mb-0">Background:</label>
+                <select class="form-select form-select-sm" id="flexBgSelect" style="width:150px;">
+                    <option value="">— None —</option>
+                    <option value="bg-primary">Primary (Blue)</option>
+                    <option value="bg-secondary">Secondary (Gray)</option>
+                    <option value="bg-success">Success (Green)</option>
+                    <option value="bg-danger">Danger (Red)</option>
+                    <option value="bg-warning">Warning (Yellow)</option>
+                    <option value="bg-info">Info (Cyan)</option>
+                    <option value="bg-light">Light</option>
+                    <option value="bg-dark">Dark</option>
+                    <option value="bg-white">White</option>
+                </select>
+
+                <label class="small-label mb-0">Text Color:</label>
+                <select class="form-select form-select-sm" id="flexTextSelect" style="width:140px;">
+                    <option value="">— Default —</option>
+                    <option value="text-white">White</option>
+                    <option value="text-dark">Black</option>
+                    <option value="text-primary">Blue</option>
+                    <option value="text-success">Green</option>
+                    <option value="text-danger">Red</option>
+                    <option value="text-warning">Yellow</option>
+                    <option value="text-muted">Muted</option>
+                </select>
+
+                <label class="small-label mb-0">Gap:</label>
+                <select class="form-select form-select-sm" id="flexGapSelect" style="width:90px;">
+                    <option value="gap-0">gap-0</option>
+                    <option value="gap-1">gap-1</option>
+                    <option value="gap-2">gap-2</option>
+                    <option value="gap-3">gap-3</option>
+                    <option value="gap-4" selected>gap-4</option>
+                    <option value="gap-5">gap-5</option>
+                </select>
+            </div>
+
+            <div id="flexInputsContainer" class="row g-3"></div>
+        </div>
+
+        <div class="text-center mb-4">
+            <button class="btn btn-success btn-lg px-5" id="generateFlexBtn">
+                <i class="bi bi-code-slash"></i> Generate Code
+            </button>
+        </div>
+
+        <div class="row g-3" id="flexResultWrap" style="display:none;">
+            <div class="col-lg-6">
+                <div class="panel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small-label">Generated Code</span>
+                        <button class="btn btn-sm btn-outline-light bg-dark btn-copy" onclick="copyCode('flexOutput')"><i class="bi bi-clipboard"></i> Copy</button>
+                    </div>
+                    <div class="code-output" id="flexOutput"></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="panel">
+                    <span class="small-label d-block mb-2">Live Preview</span>
+                    <iframe class="preview-frame" id="flexPreview"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ---------------- TAB SWITCH ---------------- */
+document.querySelectorAll('#mainTabs .nav-link').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+        document.querySelectorAll('#mainTabs .nav-link').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.getElementById('tab-rowcol').style.display = tab==='rowcol' ? 'block':'none';
+        document.getElementById('tab-flex').style.display = tab==='flex' ? 'block':'none';
+    });
+});
+
+/* ---------------- CARD TEMPLATES (Bootstrap) ---------------- */
+function getCardTemplate(type){
+    switch(type){
+        case 'card-basic':
+            return `<div class="card" style="width: 18rem;">
+  <img src="https://placehold.co/300x180" class="card-img-top" alt="...">
+  <div class="card-body">
+    <h5 class="card-title">Card Title</h5>
+    <p class="card-text">Write a short card description here.</p>
+    <a href="#" class="btn btn-primary">View Details</a>
+  </div>
+</div>`;
+        case 'card-product':
+            return `<div class="card" style="width: 18rem;">
+  <img src="https://placehold.co/300x200" class="card-img-top" alt="Product">
+  <div class="card-body">
+    <h5 class="card-title">Product Name</h5>
+    <p class="card-text text-muted">Short product description</p>
+    <h4 class="text-primary mb-3">$12.00</h4>
+    <div class="d-flex gap-2">
+      <button class="btn btn-success flex-fill"><i class="bi bi-cart-plus"></i> Add to Cart</button>
+      <button class="btn btn-outline-dark flex-fill">Buy Now</button>
+    </div>
+  </div>
+</div>`;
+        case 'card-horizontal':
+            return `<div class="card mb-3">
+  <div class="row g-0">
+    <div class="col-md-4">
+      <img src="https://placehold.co/200x200" class="img-fluid rounded-start h-100" style="object-fit:cover;" alt="...">
+    </div>
+    <div class="col-md-8">
+      <div class="card-body">
+        <h5 class="card-title">Title</h5>
+        <p class="card-text">Detailed text will go here.</p>
+        <p class="card-text"><small class="text-muted">Last updated 3 minutes ago</small></p>
+      </div>
+    </div>
+  </div>
+</div>`;
+        case 'card-header-footer':
+            return `<div class="card">
+  <div class="card-header">
+    Header
+  </div>
+  <div class="card-body">
+    <h5 class="card-title">Card Title</h5>
+    <p class="card-text">Write content here.</p>
+    <a href="#" class="btn btn-primary">Button</a>
+  </div>
+  <div class="card-footer text-muted">
+    2 days ago
+  </div>
+</div>`;
+        case 'card-list':
+            return `<div class="card" style="width: 18rem;">
+  <div class="card-header">Feature List</div>
+  <ul class="list-group list-group-flush">
+    <li class="list-group-item">First Item</li>
+    <li class="list-group-item">Second Item</li>
+    <li class="list-group-item">Third Item</li>
+  </ul>
+</div>`;
+        case 'card-overlay':
+            return `<div class="card text-bg-dark">
+  <img src="https://placehold.co/400x250" class="card-img" alt="...">
+  <div class="card-img-overlay">
+    <h5 class="card-title">Overlay Title</h5>
+    <p class="card-text">Content text over the image.</p>
+    <p class="card-text"><small>2 hours ago</small></p>
+  </div>
+</div>`;
+        case 'card-profile':
+            return `<div class="card text-center" style="width: 16rem;">
+  <div class="card-body">
+    <img src="https://placehold.co/100x100" class="rounded-circle mb-3" alt="Avatar">
+    <h5 class="card-title mb-0">Person Name</h5>
+    <p class="text-muted small">Title / Profession</p>
+    <div class="d-flex justify-content-center gap-3 mt-2">
+      <i class="bi bi-facebook"></i>
+      <i class="bi bi-twitter-x"></i>
+      <i class="bi bi-linkedin"></i>
+    </div>
+  </div>
+</div>`;
+        default:
+            return '';
+    }
+}
+
+/* ---------------- OUTPUT WRAPPER (hero-alom / riya-moni / container) ---------------- */
+function buildColDiv(className, content){
+    return `<div class="${className}">\n${indent(content, 2)}\n</div>`;
+}
+
+function wrapRowInContainer(rowClasses, colsArray){
+    const colsHtml = colsArray.map(c => indent(c, 8)).join('\n');
+    return `<div class="hero-alom py-5">
+  <div class="riya-moni">
+    <div class="container">
+      <div class="${rowClasses}">
+${colsHtml}
+      </div>
+    </div>
+  </div>
+</div>
+
+`;
+}
+
+/* ---------------- IMAGE INSERT TOOLBAR ---------------- */
+let imgToolbarUid = 0;
+function imageToolbarHtml(){
+    imgToolbarUid++;
+    return `
+        <div class="img-toolbar d-flex align-items-center gap-1 mb-1">
+            <input type="text" class="form-control form-control-sm col-img-url" placeholder="Paste image URL — the card image updates automatically">
+            <button type="button" class="btn btn-outline-primary btn-sm col-img-url-btn" title="Insert image from URL"><i class="bi bi-link-45deg"></i></button>
+            <button type="button" class="btn btn-outline-secondary btn-sm col-img-upload-btn" title="Upload image from computer"><i class="bi bi-upload"></i></button>
+            <input type="file" accept="image/*" class="d-none col-img-file-input">
+            <img class="img-thumb-preview" alt="">
+        </div>`;
+}
+
+/**
+ * Applies an image URL/data-URL to a column's textarea.
+ * If the textarea already contains an <img> tag, its src is replaced in place
+ * (so switching the URL updates the existing image instead of stacking a new one).
+ * If there's no <img> tag yet, one is appended.
+ */
+function applyImageToTextarea(ta, thumb, src){
+    if(!ta || !src) return;
+    if(/<img\b[^>]*\bsrc="[^"]*"/i.test(ta.value)){
+        ta.value = ta.value.replace(/(<img\b[^>]*\bsrc=)"[^"]*"/i, `$1"${src}"`);
+    } else {
+        const imgTag = `<img src="${src}" class="img-fluid rounded" alt="image">`;
+        ta.value = ta.value.trim() ? ta.value.trim() + '\n' + imgTag : imgTag;
+    }
+    if(thumb){ thumb.src = src; thumb.style.display = 'inline-block'; }
+}
+
+function wireImageToolbar(scope){
+    const urlInput = scope.querySelector('.col-img-url');
+    const urlBtn = scope.querySelector('.col-img-url-btn');
+    const uploadBtn = scope.querySelector('.col-img-upload-btn');
+    const fileInput = scope.querySelector('.col-img-file-input');
+    const thumb = scope.querySelector('.img-thumb-preview');
+    const ta = scope.querySelector('.col-content-textarea');
+    if(!ta) return;
+
+    // Auto-apply as soon as a URL is pasted or typed — no click needed.
+    if(urlInput){
+        urlInput.addEventListener('input', ()=>{
+            const url = urlInput.value.trim();
+            if(url) applyImageToTextarea(ta, thumb, url);
+        });
+    }
+    if(urlBtn){
+        urlBtn.addEventListener('click', ()=>{
+            const url = urlInput.value.trim();
+            if(!url){ alert('Please enter an image URL'); return; }
+            applyImageToTextarea(ta, thumb, url);
+        });
+    }
+    if(uploadBtn && fileInput){
+        uploadBtn.addEventListener('click', ()=> fileInput.click());
+        fileInput.addEventListener('change', (e)=>{
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = ()=> applyImageToTextarea(ta, thumb, reader.result);
+            reader.readAsDataURL(file);
+            fileInput.value = '';
+        });
+    }
+}
+
+/* ---------------- ROW/COLUMN GENERATOR ---------------- */
+let rowCounter = 0;
+const rowsContainer = document.getElementById('rowsContainer');
+
+function rowControlsHtml(){
+    return `
+        <label class="small-label mb-0">Background:</label>
+        <select class="form-select form-select-sm bg-select" style="width:140px;">
+            <option value="">— None —</option>
+            <option value="bg-primary">Primary (Blue)</option>
+            <option value="bg-secondary">Secondary (Gray)</option>
+            <option value="bg-success">Success (Green)</option>
+            <option value="bg-danger">Danger (Red)</option>
+            <option value="bg-warning">Warning (Yellow)</option>
+            <option value="bg-info">Info (Cyan)</option>
+            <option value="bg-light">Light</option>
+            <option value="bg-dark">Dark</option>
+            <option value="bg-white">White</option>
+        </select>
+        <label class="small-label mb-0">Text Color:</label>
+        <select class="form-select form-select-sm text-select" style="width:130px;">
+            <option value="">— Default —</option>
+            <option value="text-white">White</option>
+            <option value="text-dark">Black</option>
+            <option value="text-primary">Blue</option>
+            <option value="text-success">Green</option>
+            <option value="text-danger">Red</option>
+            <option value="text-warning">Yellow</option>
+            <option value="text-muted">Muted</option>
+        </select>
+        <label class="small-label mb-0">Gap:</label>
+        <select class="form-select form-select-sm gap-select" style="width:80px;">
+            <option value="g-0">g-0</option>
+            <option value="g-1">g-1</option>
+            <option value="g-2">g-2</option>
+            <option value="g-3" selected>g-3</option>
+            <option value="g-4">g-4</option>
+            <option value="g-5">g-5</option>
+        </select>
+    `;
+}
+
+function addRow(colCount=3){
+    rowCounter++;
+    const rowId = 'row_'+rowCounter;
+    const block = document.createElement('div');
+    block.className = 'row-block';
+    block.id = rowId;
+    block.innerHTML = `
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2 row-controls">
+            <span class="badge badge-count">Row ${rowCounter}</span>
+            <label class="small-label mb-0">Column Count:</label>
+            <select class="form-select form-select-sm col-count-select" style="width:80px;">
+                ${Array.from({length:12},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===colCount?'selected':''}>${n}</option>`).join('')}
+            </select>
+            ${rowControlsHtml()}
+            <i class="bi bi-trash3 text-danger remove-row-btn ms-auto" title="Delete row"></i>
+        </div>
+        <div class="row g-2 col-inputs-wrap"></div>
+    `;
+    rowsContainer.appendChild(block);
+
+    const select = block.querySelector('.col-count-select');
+    const wrap = block.querySelector('.col-inputs-wrap');
+
+    function renderColInputs(n){
+        wrap.innerHTML = '';
+        for(let i=1;i<=n;i++){
+            const colDiv = document.createElement('div');
+            colDiv.className = 'col-md-'+(n<=3?12/n:4)+' col-input';
+            colDiv.innerHTML = `
+                <label class="small-label">Column ${i} Content</label>
+                <select class="form-select form-select-sm content-type-select mb-1">
+                    <option value="custom">Custom Text/HTML</option>
+                    <option value="card-basic">Basic Card</option>
+                    <option value="card-product">Product Card (2 Buttons)</option>
+                    <option value="card-horizontal">Horizontal Card</option>
+                    <option value="card-header-footer">Header-Footer Card</option>
+                    <option value="card-list">List Group Card</option>
+                    <option value="card-overlay">Image Overlay Card</option>
+                    <option value="card-profile">Profile Card</option>
+                </select>
+                ${imageToolbarHtml()}
+                <textarea class="form-control col-content-textarea" rows="4" placeholder="Paste HTML/code or text for column ${i} here, choose a card type from the dropdown above, or add an image using the image toolbar"></textarea>
+            `;
+            wrap.appendChild(colDiv);
+
+            const typeSelect = colDiv.querySelector('.content-type-select');
+            const ta = colDiv.querySelector('.col-content-textarea');
+            const urlInput = colDiv.querySelector('.col-img-url');
+            const thumb = colDiv.querySelector('.img-thumb-preview');
+            typeSelect.addEventListener('change', ()=>{
+                if(typeSelect.value === 'custom') return;
+                ta.value = getCardTemplate(typeSelect.value);
+                // If an image URL was already typed, apply it to the freshly loaded card template too.
+                const url = urlInput ? urlInput.value.trim() : '';
+                if(url) applyImageToTextarea(ta, thumb, url);
+            });
+            wireImageToolbar(colDiv);
+        }
+    }
+    renderColInputs(colCount);
+    select.addEventListener('change', ()=> renderColInputs(parseInt(select.value)));
+    block.querySelector('.remove-row-btn').addEventListener('click', ()=> block.remove());
+}
+
+document.getElementById('addRowBtn').addEventListener('click', ()=> addRow(3));
+addRow(3); // default first row
+
+/* ---------------- COMPLEX LAYOUT PRESET (Left: big image+heading, Right: 2x2 images) ---------------- */
+function addComplexRow(){
+    rowCounter++;
+    const rowId = 'row_'+rowCounter;
+    const block = document.createElement('div');
+    block.className = 'row-block complex-block';
+    block.id = rowId;
+    block.innerHTML = `
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2 row-controls">
+            <span class="badge bg-warning text-dark">Complex Row ${rowCounter}</span>
+            <span class="small-label mb-0">(Left col-6: large image + heading, Right col-6: 2x2 = 4 images)</span>
+            ${rowControlsHtml()}
+            <i class="bi bi-trash3 text-danger remove-row-btn ms-auto" title="Delete row"></i>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <label class="small-label">Large Image URL</label>
+                <input type="text" class="form-control form-control-sm mb-2 main-img-input" value="https://placehold.co/500x350">
+                <label class="small-label">Heading Text</label>
+                <input type="text" class="form-control form-control-sm heading-input" value="Your heading text here">
+            </div>
+            <div class="col-md-6">
+                <label class="small-label d-block mb-1">4 Image URLs (2x2 Grid)</label>
+                <div class="row g-2">
+                    <div class="col-6"><input type="text" class="form-control form-control-sm grid-img-input" value="https://placehold.co/200x200"></div>
+                    <div class="col-6"><input type="text" class="form-control form-control-sm grid-img-input" value="https://placehold.co/200x200"></div>
+                    <div class="col-6"><input type="text" class="form-control form-control-sm grid-img-input" value="https://placehold.co/200x200"></div>
+                    <div class="col-6"><input type="text" class="form-control form-control-sm grid-img-input" value="https://placehold.co/200x200"></div>
+                </div>
+            </div>
+        </div>
+    `;
+    rowsContainer.appendChild(block);
+    block.querySelector('.remove-row-btn').addEventListener('click', ()=> block.remove());
+}
+document.getElementById('addComplexRowBtn').addEventListener('click', addComplexRow);
+
+function buildComplexRowCode(block){
+    const bg = block.querySelector('.bg-select').value;
+    const text = block.querySelector('.text-select').value;
+    const gap = block.querySelector('.gap-select').value;
+    const classes = ['row','align-items-center', gap];
+    if(bg) classes.push(bg);
+    if(text) classes.push(text);
+    if(bg) classes.push('p-3','rounded');
+
+    const mainImg = block.querySelector('.main-img-input').value.trim() || 'https://placehold.co/500x350';
+    const heading = block.querySelector('.heading-input').value.trim() || 'Heading';
+    const gridImgs = Array.from(block.querySelectorAll('.grid-img-input')).map(i=>i.value.trim() || 'https://placehold.co/200x200');
+
+    const gridCols = gridImgs.map(src => buildColDiv('col-6', `<img src="${src}" class="img-fluid rounded" alt="">`));
+    const gridWrap = `<div class="row g-2">\n${gridCols.map(c=>indent(c,2)).join('\n')}\n</div>`;
+
+    const leftCol = buildColDiv('col-md-6', `<img src="${mainImg}" class="img-fluid rounded mb-3" alt="">\n<h3>${heading}</h3>`);
+    const rightCol = buildColDiv('col-md-6', gridWrap);
+
+    return wrapRowInContainer(classes.filter(Boolean).join(' '), [leftCol, rightCol]);
+}
+
+document.getElementById('generateRowColBtn').addEventListener('click', ()=>{
+    let fullCode = '';
+    document.querySelectorAll('#rowsContainer > .row-block').forEach(block=>{
+        if(block.classList.contains('complex-block')){
+            fullCode += buildComplexRowCode(block);
+            return;
+        }
+        const bg = block.querySelector('.bg-select').value;
+        const text = block.querySelector('.text-select').value;
+        const gap = block.querySelector('.gap-select').value;
+        const classes = ['row', gap];
+        if(bg) classes.push(bg);
+        if(text) classes.push(text);
+        if(bg) classes.push('p-3','rounded');
+
+        const textareas = block.querySelectorAll('.col-content-textarea');
+        const colsArr = [];
+        textareas.forEach(ta=>{
+            const content = ta.value.trim() || '<!-- Add content here -->';
+            colsArr.push(buildColDiv('col', content));
+        });
+        fullCode += wrapRowInContainer(classes.filter(Boolean).join(' '), colsArr);
+    });
+
+    document.getElementById('rowColOutput').textContent = fullCode.trim();
+    document.getElementById('rowColResultWrap').style.display = 'flex';
+
+    const previewHtml = `<!DOCTYPE html><html><head>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+        <style>body{padding:15px;}</style>
+        </head><body>${fullCode}</body></html>`;
+    document.getElementById('rowColPreview').srcdoc = previewHtml;
+});
+
+/* ---------------- FLEX TOPBAR GENERATOR ---------------- */
+let currentFlexN = 0;
+document.querySelectorAll('.flex-split-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.flex-split-btn').forEach(b=>b.classList.remove('btn-primary','text-white'));
+        document.querySelectorAll('.flex-split-btn').forEach(b=>b.classList.add('btn-outline-primary'));
+        btn.classList.remove('btn-outline-primary');
+        btn.classList.add('btn-primary','text-white');
+        currentFlexN = parseInt(btn.dataset.n);
+        renderFlexInputs(currentFlexN);
+    });
+});
+
+function renderFlexInputs(n){
+    const wrap = document.getElementById('flexInputsContainer');
+    wrap.innerHTML = '';
+    for(let i=1;i<=n;i++){
+        const div = document.createElement('div');
+        const colWidth = Math.max(Math.floor(12/n), 2);
+        div.className = 'col-md-'+Math.min(colWidth, 12);
+        div.innerHTML = `
+            <label class="small-label">Section ${i} Content</label>
+            <textarea class="form-control flex-content-textarea" rows="3" placeholder="Paste HTML/link/icon code for section ${i} here"></textarea>
+        `;
+        wrap.appendChild(div);
+    }
+}
+renderFlexInputs(2);
+document.querySelector('.flex-split-btn[data-n="2"]').classList.remove('btn-outline-primary');
+document.querySelector('.flex-split-btn[data-n="2"]').classList.add('btn-primary','text-white');
+currentFlexN = 2;
+
+
+document.getElementById('generateFlexBtn').addEventListener('click', ()=>{
+    const textareas = document.querySelectorAll('.flex-content-textarea');
+    const gap = document.getElementById('flexGapSelect').value;
+    const bg = document.getElementById('flexBgSelect').value;
+    const text = document.getElementById('flexTextSelect').value;
+
+    let children = '';
+    textareas.forEach(ta=>{
+        const content = ta.value.trim() || '<!-- Add content here -->';
+        children += `  <div class="d-flex align-items-center">\n${indent(content,4)}\n  </div>\n`;
+    });
+
+    const outerClasses = ['d-flex','justify-content-around','align-items-center','py-2', gap];
+    if(bg) outerClasses.push(bg, 'p-3', 'rounded');
+    if(text) outerClasses.push(text);
+
+    const fullCode = `<div class="${outerClasses.filter(Boolean).join(' ')}">\n${children}</div>`;
+
+    document.getElementById('flexOutput').textContent = fullCode;
+    document.getElementById('flexResultWrap').style.display = 'flex';
+
+    const previewHtml = `<!DOCTYPE html><html><head>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+        <style>body{padding:15px;background:#fff3cd;}</style>
+        </head><body>${fullCode}</body></html>`;
+    document.getElementById('flexPreview').srcdoc = previewHtml;
+});
+
+/* ---------------- HELPERS ---------------- */
+function indent(str, spaces){
+    const pad = ' '.repeat(spaces);
+    return str.split('\n').map(line=>pad+line).join('\n');
+}
+
+function copyCode(id){
+    const text = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(text).then(()=>{
+        alert('Code copied!');
+    });
+}
+</script>
+
+</body>
+</html>
